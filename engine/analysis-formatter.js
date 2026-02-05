@@ -8,7 +8,7 @@ import logger from "../utils/logger.js";
 function extractAllParams(urlString, method, postData) {
   const params = [];
 
-  // 1️⃣ Parsear query params de la URL
+  // Parsear query params de la URL
   try {
     const url = new URL(urlString);
     for (const [key, value] of url.searchParams.entries()) {
@@ -19,10 +19,10 @@ function extractAllParams(urlString, method, postData) {
       });
     }
   } catch (error) {
-    logger.info(`⚠️ Error parseando URL: ${urlString}`);
+    logger.info(`Error parseando URL: ${urlString}`);
   }
 
-  // 2️⃣ Parsear POST body si existe
+  // Parsear POST body si existe
   if (method === 'POST' && postData) {
     try {
       // Intentar JSON
@@ -69,7 +69,7 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
   const rows = [];
 
   try {
-    // ✅ Si hubo error, registrar el error
+    // Si hubo error, registrar el error
     if (!analysisResult.success) {
       rows.push({
         scraping_cfg_id,
@@ -91,7 +91,7 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
 
     const requests = analysisResult.requests || [];
 
-    // ✅ Si hubo redirects, registrarlos
+    // Si hubo redirects, registrarlos
     if (analysisResult.redirectChain && analysisResult.redirectChain.length > 0) {
       rows.push({
         scraping_cfg_id,
@@ -105,7 +105,7 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
       });
     }
 
-    // ✅ Registrar status code
+    // Registrar status code
     rows.push({
       scraping_cfg_id,
       run_id,
@@ -117,7 +117,7 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
       value: String(analysisResult.statusCode)
     });
 
-    // ✅ Registrar URL final (puede diferir de la original)
+    // Registrar URL final (puede diferir de la original)
     rows.push({
       scraping_cfg_id,
       run_id,
@@ -129,15 +129,15 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
       value: analysisResult.finalUrl
     });
 
-    let requestCounter = 1; // ✅ Empezar en 1 (0 es para errores, -1 es metadata)
+    let requestCounter = 1; // Empezar en 1 (0 es para errores, -1 es metadata)
 
-    // ✅ Procesar cada request capturada
+    // Procesar cada request capturada
     for (const req of requests) {
-      const currentRequestId = requestCounter++; // ✅ Incrementar UNA SOLA VEZ
+      const currentRequestId = requestCounter++; // Incrementar UNA SOLA VEZ
 
       const params = extractAllParams(req.url, req.method, req.postData);
 
-      // Si no hay parámetros → insertar 1 fila con URL completa
+      // Si no hay parámetros: insertar 1 fila con URL completa
       if (params.length === 0) {
         rows.push({
           scraping_cfg_id,
@@ -147,12 +147,12 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
           provider_id: req.provider_id,
           provider_name: req.provider_name,
           parameter: '_full_url',
-          value: req.url.substring(0, 5000) // ✅ Limitar longitud
+          value: req.url.substring(0, 5000) // Limitar longitud
         });
         continue;
       }
 
-      // ✅ Insertar 1 fila por cada parámetro (TODOS con el mismo request_id)
+      // Insertar 1 fila por cada parámetro
       for (const p of params) {
         rows.push({
           scraping_cfg_id,
@@ -162,11 +162,11 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
           provider_id: req.provider_id,
           provider_name: req.provider_name,
           parameter: p.parameter,
-          value: p.value ? String(p.value).substring(0, 5000) : null // ✅ Limitar y convertir a string
+          value: p.value ? String(p.value).substring(0, 5000) : null // Limitar y convertir a string
         });
       }
 
-      // ✅ Registrar método HTTP como metadata
+      // Registrar método HTTP como metadata
       rows.push({
         scraping_cfg_id,
         run_id,
@@ -178,7 +178,7 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
         value: req.method
       });
 
-      // ✅ Registrar timestamp
+      // Registrar timestamp
       rows.push({
         scraping_cfg_id,
         run_id,
@@ -192,9 +192,9 @@ export function formatAnalysisResults(scraping_cfg_id, run_id, url_id, analysisR
     }
 
   } catch (error) {
-    logger.error(`❌ Error formateando resultados:`, error);
+    logger.error(`Error formateando resultados:`, error);
     
-    // ✅ En caso de error crítico, devolver fila de error
+    // En caso de error crítico, devolver fila de error
     rows.push({
       scraping_cfg_id,
       run_id,

@@ -11,12 +11,8 @@ class BrowserManager {
   }
 
   async launch(domain) {
-    logger.info(`🧪 Lanzando navegador para dominio: ${domain}`);
 
     try {
-      //this.userDataDir = mkdtempSync(join(tmpdir(), "puppeteer-profile-"));
-      //logger.info(`📁 UserDataDir: ${this.userDataDir}`);
-
       this.browser = await puppeteer.launch({
         dumpio: true,
         headless: true,
@@ -31,10 +27,9 @@ class BrowserManager {
         timeout: 60000 // 2 minutos
       });
 
-      logger.info("✅ Browser lanzado correctamente");
       return this.browser;
     } catch (error) {
-      logger.error("❌ Error lanzando browser:", error);
+      logger.error("Error lanzando browser:", error);
       logger.error("Stack trace:", error.stack);
       throw new Error(`BROWSER_LAUNCH_FAILED: ${error.message}`);
     }
@@ -53,26 +48,22 @@ class BrowserManager {
       );
 
       page.on("console", msg => {
-        if (msg.type() === "error") logger.info(`🔴 Console error: ${msg.text()}`);
+        if (msg.type() === "error") logger.info(`Console error: ${msg.text()}`);
       });
 
       return page;
     } catch (error) {
-      logger.error("❌ Error creando página:", error);
+      logger.error("Error creando página:", error);
       throw new Error(`PAGE_CREATION_FAILED: ${error.message}`);
     }
   }
 
   async navigate(page, url) {
-    logger.info(`🌍 Navegando a ${url}`);
     try {
       const response = await page.goto(url, { waitUntil: "networkidle2", timeout: 30000 });
       const statusCode = response?.status() || null;
       const finalUrl = response?.url() || url;
       const redirectUrls = response?.request().redirectChain().map(r => r.url()) || [];
-
-      logger.info(`✅ Navegación completada: ${statusCode} - ${finalUrl}`);
-      if (redirectUrls.length) logger.info(`🔄 Redirecciones: ${redirectUrls.join(" -> ")} -> ${finalUrl}`);
 
       return {
         success: statusCode < 400,
@@ -85,7 +76,7 @@ class BrowserManager {
                    statusCode >= 500 ? "SERVER_ERROR" : undefined
       };
     } catch (error) {
-      logger.error(`❌ Error navegando a ${url}:`, error.message);
+      logger.error(`Error navegando a ${url}:`, error.message);
       let errorType = "NAVIGATION_ERROR";
       if (error.message.includes("timeout")) errorType = "TIMEOUT";
       else if (error.message.includes("net::ERR_NAME_NOT_RESOLVED")) errorType = "DNS_ERROR";
@@ -102,18 +93,8 @@ class BrowserManager {
 
     try {
       await this.browser.close();
-      logger.info("🔻 Navegador cerrado correctamente");
-
-      //if (this.userDataDir) {
-        //try {
-          //rmSync(this.userDataDir, { recursive: true, force: true });
-          //logger.info(`🗑️ UserDataDir limpiado: ${this.userDataDir}`);
-        //} catch (cleanError) {
-          //logger.warn(`⚠️ No se pudo limpiar userDataDir:`, cleanError.message);
-        //}
-      //}
     } catch (error) {
-      logger.warn(`⚠️ Error cerrando navegador:`, error.message);
+      logger.warn(`Error cerrando navegador:`, error.message);
     }
   }
 }

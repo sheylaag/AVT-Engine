@@ -16,7 +16,6 @@ class DatalayerCapturer {
    * Captura el datalayer completo desde window[datalayerName]
    */
   async capture() {
-    logger.info(`📊 Capturando datalayer: ${this.datalayerName}`);
 
     try {
       const result = await this.page.evaluate((dlName) => {
@@ -79,15 +78,13 @@ class DatalayerCapturer {
       }, this.datalayerName);
 
       if (!result.exists) {
-        logger.warn(`⚠️ Datalayer ${this.datalayerName} no encontrado: ${result.error}`);
+        logger.warn(`Datalayer ${this.datalayerName} no encontrado: ${result.error}`);
         return {
           success: false,
           datalayer_name: this.datalayerName,
           error: result.error
         };
       }
-
-      logger.info(`✅ Datalayer capturado: ${result.type}, ${result.length !== null ? `${result.length} items` : 'objeto'}`);
 
       return {
         success: true,
@@ -99,7 +96,7 @@ class DatalayerCapturer {
       };
 
     } catch (error) {
-      logger.error(`❌ Error capturando datalayer ${this.datalayerName}:`, error);
+      logger.error(`Error capturando datalayer ${this.datalayerName}:`, error);
       return {
         success: false,
         datalayer_name: this.datalayerName,
@@ -112,7 +109,6 @@ class DatalayerCapturer {
    * Captura el datalayer en múltiples momentos (útil para SPAs)
    */
   async captureOverTime(intervals = [0, 1000, 3000, 5000]) {
-    logger.info(`📊 Capturando datalayer ${this.datalayerName} en ${intervals.length} momentos`);
 
     const snapshots = [];
 
@@ -126,8 +122,6 @@ class DatalayerCapturer {
         ...snapshot,
         delay_ms: delay
       });
-
-      logger.info(`📸 Snapshot capturado después de ${delay}ms`);
     }
 
     return snapshots;
@@ -137,7 +131,6 @@ class DatalayerCapturer {
    * Captura eventos específicos del datalayer (solo para arrays tipo GTM)
    */
   async captureEvents(eventNames = []) {
-    logger.info(`📊 Filtrando eventos del datalayer: ${eventNames.join(', ')}`);
 
     try {
       const fullCapture = await this.capture();
@@ -153,8 +146,6 @@ class DatalayerCapturer {
         filteredData = fullCapture.datalayer_data.filter(item => {
           return item && item.event && eventNames.includes(item.event);
         });
-
-        logger.info(`✅ ${filteredData.length} eventos encontrados de ${eventNames.join(', ')}`);
       }
 
       return {
@@ -164,7 +155,7 @@ class DatalayerCapturer {
       };
 
     } catch (error) {
-      logger.error(`❌ Error capturando eventos del datalayer:`, error);
+      logger.error(`Error capturando eventos del datalayer:`, error);
       return {
         success: false,
         datalayer_name: this.datalayerName,
@@ -177,7 +168,6 @@ class DatalayerCapturer {
    * Monitorea cambios en el datalayer (útil para debugging)
    */
   async monitorChanges(durationMs = 5000) {
-    logger.info(`🔍 Monitoreando cambios en ${this.datalayerName} durante ${durationMs}ms`);
 
     try {
       await this.page.evaluate((dlName, duration) => {
@@ -209,10 +199,8 @@ class DatalayerCapturer {
         });
       }, this.datalayerName, durationMs);
 
-      logger.info(`✅ Monitoreo completado`);
-
     } catch (error) {
-      logger.error(`❌ Error monitoreando datalayer:`, error);
+      logger.error(`Error monitoreando datalayer:`, error);
     }
   }
 
@@ -220,8 +208,6 @@ class DatalayerCapturer {
    * Captura múltiples datalayers a la vez
    */
   static async captureMultiple(page, datalayerNames = []) {
-    logger.info(`📊 Capturando ${datalayerNames.length} datalayers: ${datalayerNames.join(', ')}`);
-
     const results = {};
 
     for (const name of datalayerNames) {
@@ -236,7 +222,6 @@ class DatalayerCapturer {
    * Detecta automáticamente datalayers comunes
    */
   static async detectCommonDatalayers(page) {
-    logger.info(`🔍 Detectando datalayers conocidos...`);
 
     const commonNames = [
       'dataLayer',      // Google Tag Manager
@@ -263,8 +248,6 @@ class DatalayerCapturer {
         });
       }
     }
-
-    logger.info(`✅ Detectados ${detected.length} datalayers:`, detected.map(d => d.name).join(', '));
 
     return detected;
   }

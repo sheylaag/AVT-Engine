@@ -1,5 +1,4 @@
 // engine/heimdal-manager.js
-// 🔧 VERSIÓN MEJORADA CON SEMÁFORO DE CONCURRENCIA
 
 import BrowserManager from "./browser-manager.js";
 import NetworkListener from "./network-listener.js";
@@ -16,9 +15,8 @@ class HeimdalMotor {
   }
 
   async analyze(url, options = {}) {
-    // 🔧 ADQUIRIR SLOT DEL SEMÁFORO ANTES DE CREAR BROWSER
+    // Adquirir slot del semáforo antes de crear el browser
     await browserSemaphore.acquire();
-    logger.info(`🔒 Slot de browser adquirido para: ${url}`);
     
     let browser = null;
     let page = null;
@@ -55,29 +53,23 @@ class HeimdalMotor {
         const cmp = new CMPDetector(page);
         await cmp.accept();
       } catch (cmpError) {
-        logger.warn(`⚠️ Error en CMP (no crítico):`, cmpError.message);
+        logger.warn(`Error en CMP (no crítico):`, cmpError.message);
       }
 
-      // ✅ OPTIMIZACIÓN: Más tiempo para que pixels asíncronos se carguen
       // Media pixels (Facebook, LinkedIn, TikTok, etc.) suelen tardar 2-5 segundos
-      logger.info(`⏳ Esperando carga completa de pixels asíncronos...`);
       await this.waitForNetworkIdle(page, 15000, 2000);
       
-      // ✅ Espera adicional fija para pixels que se cargan muy tarde
-      logger.info(`⏳ Espera adicional de 3 segundos para pixels tardíos...`);
+      // Espera adicional fija para pixels que se cargan muy tarde
       await new Promise(resolve => setTimeout(resolve, 3000));
-      
-      // ❌ ELIMINADO: El scroll causa que se aborten requests y no aporta mucho
-      // en páginas de tracking que ya cargan todos los pixels en el viewport inicial
 
-      // ✅ Capturar datalayer si está habilitado
+      // Capturar datalayer si está habilitado
       let datalayerResult = null;
       if (options.datalayer && options.datalayer_name) {
         try {
           const capturer = new DatalayerCapturer(page, options.datalayer_name);
           datalayerResult = await capturer.capture();
         } catch (datalayerError) {
-          logger.error(`❌ Error capturando datalayer:`, datalayerError);
+          logger.error(`Error capturando datalayer:`, datalayerError);
           datalayerResult = {
             success: false,
             datalayer_name: options.datalayer_name,
@@ -86,14 +78,14 @@ class HeimdalMotor {
         }
       }
 
-      // ✅ Capturar Core Web Vitals si está habilitado
+      // Capturar Core Web Vitals si está habilitado
       let coreWebVitalsResult = null;
       if (options.coreWebVitals) {
         try {
           const cwvCapturer = new CoreWebVitalsCapturer(page);
           coreWebVitalsResult = await cwvCapturer.capture();
         } catch (cwvError) {
-          logger.error(`❌ Error capturando Core Web Vitals:`, cwvError);
+          logger.error(`Error capturando Core Web Vitals:`, cwvError);
           coreWebVitalsResult = {
             success: false,
             error: cwvError.message
@@ -104,7 +96,6 @@ class HeimdalMotor {
       const results = networkListener.getResults();
 
       const duration = Date.now() - startTime;
-      logger.info(`⏱️ Análisis completado en ${duration}ms`);
 
       return {
         success: true,
@@ -117,7 +108,7 @@ class HeimdalMotor {
       };
 
     } catch (error) {
-      logger.error(`❌ Error crítico en analyze():`, error);
+      logger.error(`Error crítico en analyze():`, error);
       
       return {
         success: false,
@@ -134,22 +125,20 @@ class HeimdalMotor {
       try {
         if (page) {
           await page.close();
-          logger.info('✅ Página cerrada');
         }
         if (browser) {
           await browser.close();
-          logger.info('✅ Browser cerrado');
+          logger.info('Browser cerrado');
         }
         
-        // 🔧 Dar tiempo al OS para liberar recursos antes de liberar el semáforo
+        // Dar tiempo al OS para liberar recursos antes de liberar el semáforo
         await new Promise(resolve => setTimeout(resolve, 500));
         
       } catch (closeError) {
-        logger.warn(`⚠️ Error cerrando browser:`, closeError.message);
+        logger.warn(`Error cerrando browser:`, closeError.message);
       } finally {
-        // 🔧 LIBERAR SLOT DEL SEMÁFORO SIEMPRE
+        // Liberar slot del semáforo
         browserSemaphore.release();
-        logger.info(`🔓 Slot de browser liberado para: ${url}`);
       }
     }
   }
@@ -175,12 +164,10 @@ class HeimdalMotor {
     page.off('request', requestListener);
     
     const elapsed = Date.now() - startTime;
-    logger.info(`⏱️ Network idle alcanzado después de ${elapsed}ms`);
   }
 
   // Método scrollPage mantenido por si se necesita en el futuro
   async scrollPage(page) {
-    logger.info(`📜 Scrolling para cargar contenido lazy...`);
     
     await page.evaluate(async () => {
       await new Promise((resolve) => {

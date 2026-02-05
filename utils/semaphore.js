@@ -1,5 +1,5 @@
 // utils/semaphore.js
-// 🔧 Semáforo para controlar concurrencia de browsers
+// Semáforo para controlar concurrencia de browsers
 // Esta implementación permite limitar cuántos análisis se ejecutan simultáneamente
 
 import logger from './logger.js';
@@ -24,18 +24,14 @@ class Semaphore {
     if (this.current < this.maxConcurrent) {
       this.current++;
       this.totalAcquired++;
-      logger.info(`🟢 [${this.name}] Slot adquirido (${this.current}/${this.maxConcurrent})`);
       return;
     }
 
     // Si no, esperar en cola
-    logger.info(`🟡 [${this.name}] En cola - esperando slot libre (cola: ${this.queue.length})`);
     this.maxQueueLength = Math.max(this.maxQueueLength, this.queue.length + 1);
     
     await new Promise(resolve => this.queue.push(resolve));
     
-    // Cuando se resuelve, ya se incrementó current
-    logger.info(`🟢 [${this.name}] Slot adquirido desde cola (${this.current}/${this.maxConcurrent})`);
   }
 
   /**
@@ -55,7 +51,6 @@ class Semaphore {
     }
     
     this.totalReleased++;
-    logger.info(`🔴 [${this.name}] Slot liberado (${this.current}/${this.maxConcurrent}, cola: ${this.queue.length})`);
   }
 
   /**
@@ -77,14 +72,16 @@ class Semaphore {
   /**
    * Log de estadísticas
    */
+
+  /*
   logStats() {
     const stats = this.getStats();
-    logger.info(`📊 [${this.name}] Estadísticas:`);
+    logger.info(`[${this.name}] Estadísticas:`);
     logger.info(`   - Activos: ${stats.currentActive}/${stats.maxConcurrent} (${stats.utilizationPercent}%)`);
     logger.info(`   - En cola: ${stats.queueLength} (máx: ${stats.maxQueueLength})`);
     logger.info(`   - Total adquiridos: ${stats.totalAcquired}`);
     logger.info(`   - Total liberados: ${stats.totalReleased}`);
-  }
+  } */
 
   /**
    * Resetea las estadísticas (no afecta el estado actual)
@@ -93,22 +90,13 @@ class Semaphore {
     this.totalAcquired = 0;
     this.totalReleased = 0;
     this.maxQueueLength = 0;
-    logger.info(`🔄 [${this.name}] Estadísticas reseteadas`);
   }
 }
 
-// ===================================
-// INSTANCIA GLOBAL DEL SEMÁFORO
-// ===================================
-// Configurar según recursos del servidor:
-// - 1-2: Servidores pequeños (2GB RAM)
-// - 3-5: Servidores medianos (4-8GB RAM)
-// - 5-10: Servidores grandes (16GB+ RAM)
+// Instancia global del semáforo
 const MAX_CONCURRENT_BROWSERS = parseInt(process.env.MAX_CONCURRENT_BROWSERS || '3');
 
 export const browserSemaphore = new Semaphore(MAX_CONCURRENT_BROWSERS, 'BrowserSemaphore');
-
-logger.info(`✅ Semáforo de browsers inicializado: ${MAX_CONCURRENT_BROWSERS} slots`);
 
 // Log de estadísticas cada 5 minutos
 setInterval(() => {

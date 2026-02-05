@@ -8,14 +8,14 @@ import logger from "../utils/logger.js";
 function detectDatalayerType(datalayerName, structureType, datalayerData) {
   const name = datalayerName.toLowerCase();
   
-  // 1️⃣ Primero intentar por nombre conocido
+  // Primero intentar por nombre conocido
   if (name === 'datalayer') return 'gtm';
   if (name === 'digitaldata') return 'adobe';
   if (name === 'utag_data' || name === 'utagdata') return 'tealium';
   if (name === '_satellite') return 'adobe';
   if (name === 'tc_vars' || name === 'tcvars') return 'tagcommander';
   
-  // 2️⃣ Si no es un nombre conocido, inferir por estructura
+  // Si no es un nombre conocido, inferir por estructura
   if (structureType === 'array' && Array.isArray(datalayerData)) {
     // Si es array y tiene eventos, probablemente sea tipo GTM
     const hasEvents = datalayerData.some(item => 
@@ -42,7 +42,7 @@ function detectDatalayerType(datalayerName, structureType, datalayerData) {
     }
   }
   
-  // 3️⃣ Por defecto, marcar como custom
+  // Por defecto, marcar como custom
   return 'custom';
 }
 
@@ -105,7 +105,7 @@ export function formatDatalayerResults(scraping_cfg_id, run_id, url_id, datalaye
   const rows = [];
 
   try {
-    // ✅ Si no se capturó datalayer o falló, registrar el error
+    // Si no se capturó datalayer o falló, registrar el error
     if (!datalayerResult || !datalayerResult.success) {
       rows.push({
         scraping_cfg_id,
@@ -124,21 +124,13 @@ export function formatDatalayerResults(scraping_cfg_id, run_id, url_id, datalaye
       return rows;
     }
 
-    // ✅ Extraer campos del resultado (viene de datalayer-capturer.js)
+    // Extraer campos del resultado (viene de datalayer-capturer.js)
     const { datalayer_name, datalayer_type: structureType, datalayer_data, captured_at } = datalayerResult;
     
-    // ✅ DEBUG: Ver qué estamos recibiendo
-    logger.info(`🔍 DEBUG - structureType: ${structureType}`);
-    logger.info(`🔍 DEBUG - typeof datalayer_data: ${typeof datalayer_data}`);
-    logger.info(`🔍 DEBUG - Array.isArray(datalayer_data): ${Array.isArray(datalayer_data)}`);
-    logger.info(`🔍 DEBUG - datalayer_data es null: ${datalayer_data === null}`);
-    
-    // ✅ Detectar tipo de plataforma (gtm, tealium, adobe, custom)
+    // Detectar tipo de plataforma (gtm, tealium, adobe, custom)
     const platformType = detectDatalayerType(datalayer_name, structureType, datalayer_data);
-    
-    logger.info(`🔍 Datalayer "${datalayer_name}" | Estructura: ${structureType} | Plataforma: ${platformType}`);
 
-    // ✅ Si el datalayer es un array (como GTM dataLayer)
+    // Si el datalayer es un array (como GTM dataLayer)
     if (structureType === 'array' && Array.isArray(datalayer_data)) {
       
       datalayer_data.forEach((item, index) => {
@@ -164,7 +156,7 @@ export function formatDatalayerResults(scraping_cfg_id, run_id, url_id, datalaye
       });
 
     } 
-    // ✅ Si el datalayer es un objeto (como utag_data de Tealium o digitalData de Adobe)
+    // Si el datalayer es un objeto (como utag_data de Tealium o digitalData de Adobe)
     else if (structureType === 'object' && typeof datalayer_data === 'object') {
       
       flattenObject(datalayer_data, '', (keyPath, value, dataType) => {
@@ -185,7 +177,7 @@ export function formatDatalayerResults(scraping_cfg_id, run_id, url_id, datalaye
       });
 
     }
-    // ✅ Otros tipos (primitivos) - raro pero posible
+    // Otros tipos (primitivos) - raro pero posible
     else {
       rows.push({
         scraping_cfg_id,
@@ -203,17 +195,8 @@ export function formatDatalayerResults(scraping_cfg_id, run_id, url_id, datalaye
       });
     }
 
-    logger.info(`✅ Datalayer formateado: ${rows.length} fila(s) generadas, plataforma: ${platformType}`);
-    
-    // Log de categorías detectadas
-    const categoryCounts = {};
-    rows.forEach(row => {
-      categoryCounts[row.category] = (categoryCounts[row.category] || 0) + 1;
-    });
-    logger.info(`📊 Categorías detectadas:`, categoryCounts);
-
   } catch (error) {
-    logger.error(`❌ Error formateando datalayer:`, error);
+    logger.error(`Error formateando datalayer:`, error);
     
     rows.push({
       scraping_cfg_id,

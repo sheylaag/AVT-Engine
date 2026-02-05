@@ -15,7 +15,6 @@ class CoreWebVitalsCapturer {
    */
   async capture() {
     try {
-      logger.info("📊 Capturando métricas de performance...");
 
       // Inyectar la librería web-vitals desde CDN
       await this.page.addScriptTag({
@@ -109,34 +108,15 @@ class CoreWebVitalsCapturer {
       const capturedMetrics = Object.keys(allMetrics).length;
       
       if (capturedMetrics === 0) {
-        logger.warn("⚠️ No se capturaron métricas de performance");
+        logger.warn("No se capturaron métricas de performance");
         return {
           success: false,
           vitals: null,
           error: "No se pudieron capturar métricas"
         };
       }
-
-      logger.info(`✅ Métricas capturadas: ${capturedMetrics} métricas`);
-      
-      // Log de las métricas capturadas
-      if (allMetrics.lcp) logger.info(`  LCP: ${allMetrics.lcp.value.toFixed(2)}ms (${allMetrics.lcp.rating})`);
-      if (allMetrics.fid) logger.info(`  FID: ${allMetrics.fid.value.toFixed(2)}ms (${allMetrics.fid.rating})`);
-      if (allMetrics.cls) logger.info(`  CLS: ${allMetrics.cls.value.toFixed(4)} (${allMetrics.cls.rating})`);
-      if (allMetrics.fcp) logger.info(`  FCP: ${allMetrics.fcp.value.toFixed(2)}ms (${allMetrics.fcp.rating})`);
-      if (allMetrics.tti) logger.info(`  TTI: ${allMetrics.tti.value.toFixed(2)}ms (${allMetrics.tti.rating})`);
-      if (allMetrics.tbt) logger.info(`  TBT: ${allMetrics.tbt.value.toFixed(2)}ms (${allMetrics.tbt.rating})`);
-      if (allMetrics.speedIndex) logger.info(`  Speed Index: ${allMetrics.speedIndex.value.toFixed(2)} (${allMetrics.speedIndex.rating})`);
-
-      return {
-        success: true,
-        vitals: allMetrics,
-        timestamp: new Date().toISOString(),
-        metrics_captured: capturedMetrics
-      };
-
     } catch (error) {
-      logger.error(`❌ Error capturando métricas de performance:`, error);
+      logger.error(`Error capturando métricas de performance:`, error);
       
       return {
         success: false,
@@ -234,7 +214,7 @@ class CoreWebVitalsCapturer {
       return metrics;
 
     } catch (error) {
-      logger.error(`❌ Error capturando métricas adicionales:`, error);
+      logger.error(`Error capturando métricas adicionales:`, error);
       return {};
     }
   }

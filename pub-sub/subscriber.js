@@ -14,9 +14,7 @@ const resultsTopicName = process.env.PUBSUB_TOPIC_RESULTS || 'avt-enginer-result
 
 const pubsub = new PubSub({ projectId });
 
-// ===================================
-// INICIALIZAR SUBSCRIBER
-// ===================================
+// Inicializar subscriber
 const subscription = pubsub.subscription(subscriptionName, {
   flowControl: {
     maxMessages: 3,           // Solo 1 mensaje a la vez
@@ -25,8 +23,6 @@ const subscription = pubsub.subscription(subscriptionName, {
   ackDeadline: 120            // Timeout de 2 minutos
 });
 
-logger.info(`🔔 Iniciando subscriber del motor: ${subscriptionName}`);
-
 subscription.on('message', async (message) => {
   const messageStartTime = Date.now();
   
@@ -34,8 +30,7 @@ subscription.on('message', async (message) => {
     // Parsear mensaje
     const data = JSON.parse(message.data.toString());
     
-    logger.info("📥 Mensaje recibido del backend");
-    logger.info("📋 Payload:", JSON.stringify(data, null, 2));
+    logger.info("Mensaje recibido del backend con Payload:", JSON.stringify(data, null, 2));
 
     const { 
       scraping_cfg_id, 
@@ -49,7 +44,7 @@ subscription.on('message', async (message) => {
 
     // Validaciones básicas
     if (!scraping_cfg_id || !run_id || !url_id || !url) {
-      logger.error("❌ Mensaje inválido: faltan campos requeridos", {
+      logger.error("Mensaje inválido: faltan campos requeridos", {
         has_scraping_cfg_id: !!scraping_cfg_id,
         has_run_id: !!run_id,
         has_url_id: !!url_id,
@@ -60,7 +55,7 @@ subscription.on('message', async (message) => {
     }
 
     // Log de configuración
-    logger.info(`🚀 Iniciando análisis:`, {
+    logger.info(`Iniciando análisis:`, {
       scraping_cfg_id,
       run_id,
       url_id,
@@ -77,12 +72,10 @@ subscription.on('message', async (message) => {
     });
 
     if (providerConfig.length === 0) {
-      logger.warn(`⚠️ No hay providers configurados`);
+      logger.warn(`No hay providers configurados`);
     }
 
-    // ===================================
-    // EJECUTAR ANÁLISIS
-    // ===================================
+    // Ejecutar análisis
     const motor = new HeimdalMotor(providerConfig);
 
     const analysisOptions = {
@@ -90,14 +83,12 @@ subscription.on('message', async (message) => {
       datalayer_name: datalayer_name,
       coreWebVitals: modules.coreWebVitals || false
     };
-
-    logger.info(`🔍 Analizando URL: ${url}`);
     
     let analysisResult;
     try {
       analysisResult = await motor.analyze(url, analysisOptions);
     } catch (error) {
-      logger.error(`❌ Error en motor.analyze():`, error);
+      logger.error(`Error en motor.analyze():`, error);
       
       analysisResult = {
         success: false,
@@ -109,9 +100,7 @@ subscription.on('message', async (message) => {
       };
     }
 
-    // ===================================
-    // FORMATEAR RESULTADOS
-    // ===================================
+    // Formatear resultados
     const rows = formatAnalysisResults(
       scraping_cfg_id,
       run_id,
@@ -119,15 +108,7 @@ subscription.on('message', async (message) => {
       analysisResult
     );
 
-    // Debug: escribir archivos (solo en desarrollo)
-    if (process.env.NODE_ENV === 'development') {
-      debugWriter.writeAnalysisResult(url_id, url, analysisResult);
-      debugWriter.writeFormattedRows(url_id, url, rows);
-    }
-
-    // ===================================
-    // FORMATEAR DATALAYER
-    // ===================================
+    // Formatear Datalayer
     let datalayerRows = null;
     if (analysisResult.datalayer && analysisResult.datalayer.success) {
       datalayerRows = formatDatalayerResults(
@@ -136,18 +117,9 @@ subscription.on('message', async (message) => {
         url_id,
         analysisResult.datalayer
       );
-      
-      logger.info(`📊 Datalayer capturado: ${analysisResult.datalayer.datalayer_name} (${datalayerRows.length} filas)`);
-
-      // Debug (solo desarrollo)
-      if (process.env.NODE_ENV === 'development') {
-        debugWriter.writeDatalayerRows(url_id, url, datalayerRows);
-      }
     }
 
-    // ===================================
-    // PROCESAR CORE WEB VITALS
-    // ===================================
+    // Procesar Core Web Vitals
     let coreWebVitalsData = null;
     if (analysisResult.coreWebVitals && analysisResult.coreWebVitals.success) {
       coreWebVitalsData = {
@@ -158,41 +130,13 @@ subscription.on('message', async (message) => {
         timestamp: analysisResult.coreWebVitals.timestamp,
         metrics_captured: analysisResult.coreWebVitals.metrics_captured
       };
-      
-      logger.info(`📊 Core Web Vitals capturados: ${coreWebVitalsData.metrics_captured} métricas`);
     }
 
-
-    // Debug: resumen completo (solo desarrollo)
-    if (process.env.NODE_ENV === 'development') {
-      debugWriter.writeSummary(url_id, url, analysisResult, rows, datalayerRows);
-      debugWriter.cleanOldDebugFiles(20);
-    }
 
     const duration = Date.now() - messageStartTime;
 
-    // ===================================
-    // LOG DE RESULTADOS
-    // ===================================
-    if (!analysisResult.success) {
-      logger.error(`❌ URL ${url} falló después de ${duration}ms:`, {
-        errorType: analysisResult.errorType,
-        error: analysisResult.error,
-        statusCode: analysisResult.statusCode
-      });
-    } else {
-      logger.info(`✅ URL ${url} completada en ${duration}ms:`, {
-        requests_captured: analysisResult.requests.length,
-        rows_generated: rows.length,
-        status_code: analysisResult.statusCode,
-        datalayer_captured: !!datalayerRows,
-        core_web_vitals_captured: !!coreWebVitalsData
-      });
-    }
 
-    // ===================================
-    // PUBLICAR RESULTADOS AL BACKEND
-    // ===================================
+    // Publicar resultados al back
     try {
       const resultPayload = {
         scraping_cfg_id,
@@ -213,8 +157,6 @@ subscription.on('message', async (message) => {
         coreWebVitals: coreWebVitalsData
       };
 
-      logger.info(`📤 Enviando resultados al backend (topic: ${resultsTopicName})...`);
-
       const resultBuffer = Buffer.from(JSON.stringify(resultPayload));
       const messageId = await pubsub.topic(resultsTopicName).publishMessage({
         data: resultBuffer,
@@ -227,34 +169,29 @@ subscription.on('message', async (message) => {
         }
       });
 
-      logger.info(`✅ Resultados publicados: ${messageId}`);
+      logger.info(`Resultados publicados`);
 
     } catch (publishError) {
-      logger.error(`❌ Error publicando resultados:`, publishError);
+      logger.error(`Error publicando resultados:`, publishError);
       // Lanzar error para hacer nack y reintentar
       throw publishError;
     }
 
-    // ===================================
-    // ACK - Mensaje procesado correctamente
-    // ===================================
+    // Mensaje procesado correctamente
     message.ack();
-    logger.info(`🎉 Análisis completo para url_id=${url_id}`);
+    logger.info(`Análisis completo para url_id=${url_id}`);
 
   } catch (error) {
     const duration = Date.now() - messageStartTime;
-    logger.error(`❌ Error crítico procesando mensaje (${duration}ms):`, {
+    logger.error(`Error crítico procesando mensaje (${duration}ms):`, {
       error: error.message,
       stack: error.stack
     });
     
-    // NACK - Reintentar más tarde
-    message.nack();
+    message.nack(); // Reintentar de nuevo
   }
 });
 
 subscription.on('error', (error) => {
-  logger.error('❌ Error en subscription:', error);
+  logger.error('Error en subscription:', error);
 });
-
-logger.info(`✅ Subscriber del motor iniciado correctamente`);

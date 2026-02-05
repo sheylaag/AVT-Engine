@@ -12,29 +12,21 @@ class CMPDetector {
   }
 
   async detect() {
-    logger.info("👉 Buscando CMP automáticamente…");
 
     // Esperar por si el banner no ha cargado aún
     await sleep(1200);
 
-    // ---------------------
-    // ONETRUST
-    // ---------------------
+    // OneTrust
     if (await this.page.$("#onetrust-accept-btn-handler")) {
       return { type: "ONETRUST", selector: "#onetrust-accept-btn-handler" };
     }
 
-    // ---------------------
-    // DIDOMI
-    // ---------------------
+    // Didomi
     if (await this.page.$("#didomi-notice-agree-button")) {
       return { type: "DIDOMI", selector: "#didomi-notice-agree-button" };
     }
 
-    // ---------------------
-    // GENÉRICO (compatible con Puppeteer)
-    // *No usa :has-text porque NO funciona en Puppeteer*
-    // ---------------------
+    // Genérico
     const genericButtons = await this.page.$$("button");
 
     for (const btn of genericButtons) {
@@ -57,13 +49,6 @@ class CMPDetector {
 
   async accept() {
     const cmp = await this.detect();
-
-    if (!cmp) {
-      logger.info("ℹ️ No se detectó CMP");
-      return;
-    }
-
-    logger.info(`🟢 CMP detectado: ${cmp.type} → aceptando…`);
 
     switch (cmp.type) {
 

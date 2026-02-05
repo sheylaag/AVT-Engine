@@ -25,11 +25,10 @@ export async function initEngineDatabase() {
     });
 
     await db.connect();
-    console.log("🚀 Motor conectado a Cloud SQL");
     return db;
 
   } catch (err) {
-    console.error("❌ Error conectando el motor a Cloud SQL:", err);
+    console.error("Error conectando el motor a Cloud SQL:", err);
     return null;
   }
 }
