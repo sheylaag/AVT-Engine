@@ -1,0 +1,72 @@
+stages: [build, deploy]
+
+default:
+  image: google/cloud-sdk:slim
+  before_script:
+    - set -euo pipefail
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+    - when: never
+
+variables:
+  GCP_PROJECT_ID: "santander-datalake"
+  GCP_REGION: "europe-west1"
+  ARTIFACT_REPO: "avt-motor"
+  SERVICE_NAME: "avt-motor"
+  IMAGE_NAME: "avt-motor"
+  IMAGE_URI: "$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$ARTIFACT_REPO/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
+
+.gcp_auth:
+  before_script:
+    - set -euo pipefail
+    - test -n "${GCP_SA_KEY:-}" || { echo "Falta GCP_SA_KEY (protegida)"; exit 1; }
+    - gcloud auth activate-service-account --key-file="$GCP_SA_KEY"
+    - gcloud config set project "$GCP_PROJECT_ID"
+    - gcloud config set run/region "$GCP_REGION"
+
+build_image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  variables:
+    GOOGLE_APPLICATION_CREDENTIALS: /kaniko/key.json
+  before_script:
+    - set -euo pipefail
+    - test -n "${GCP_SA_KEY:-}" || { echo "Falta GCP_SA_KEY"; exit 1; }
+    - cp "$GCP_SA_KEY" /kaniko/key.json
+  script:
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$IMAGE_URI"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+    - when: never
+
+deploy_dev:
+  stage: deploy
+  needs: ["build_image"]
+  extends: .gcp_auth
+  script:
+    - |
+      gcloud run deploy "$SERVICE_NAME" \
+        --image "$IMAGE_URI" \
+        --platform managed \
+        --allow-unauthenticated \
+        --memory 2Gi \
+        --cpu 2 \
+        --min-instances 0 \
+        --max-instances 5 \
+        --timeout 600 \
+        --concurrency 1 \
+        --cpu-boost \
+        --set-env-vars "NODE_ENV=production,GOOGLE_CLOUD_PROJECT=${GCP_PROJECT_ID},PUBSUB_SUBSCRIPTION_ENGINE=avt-engine-run-sub,PUBSUB_TOPIC_RESULTS=avt-enginer-results,PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true" \
+        --quiet
+    - echo "URL de Cloud Run:"
+    - gcloud run services describe "$SERVICE_NAME" --format='value(status.url)'
+  environment:
+    name: dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+    - when: never
